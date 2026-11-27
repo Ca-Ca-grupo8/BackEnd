@@ -60,18 +60,32 @@ public class JoiaService {
             JoiaStatus joiaStatus,
             LocalDate dataInicio,
             LocalDate dataFim,
+            Boolean maisVendidos,
             Pageable pageable) {
 
-        Page<Joia> joias = joiaRepository.listarTodosFiltrado(
-                nome,
-                categoria,
-                material,
-                banho,
-                joiaStatus,
-                dataInicio,
-                dataFim,
-                pageable
-        );
+        Page<Joia> joias = maisVendidos != null ?
+                joiaRepository.listarMaisVendidos(
+                        nome,
+                        categoria,
+                        material,
+                        banho,
+                        joiaStatus,
+                        dataInicio,
+                        dataFim,
+                        maisVendidos,
+                        pageable
+                )
+                :
+                joiaRepository.listarTodosFiltrado(
+                    nome,
+                    categoria,
+                    material,
+                    banho,
+                    joiaStatus,
+                    dataInicio,
+                    dataFim,
+                    pageable
+            );
 
         Page<JoiaSaidaDto> response = joias.map(JoiaMapper::toResponse);
 

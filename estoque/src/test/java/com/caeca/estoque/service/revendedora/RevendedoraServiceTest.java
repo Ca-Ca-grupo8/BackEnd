@@ -4,11 +4,13 @@ import com.caeca.estoque.database.model.endereco.Endereco;
 import com.caeca.estoque.database.model.revendedora.Revendedora;
 import com.caeca.estoque.database.model.statusMaleta.StatusMaletaEnum;
 import com.caeca.estoque.database.repository.revendedora.RevendedoraRepository;
+import com.caeca.estoque.dto.revendedora.FiltroRankingRevendedoraDto;
 import com.caeca.estoque.dto.revendedora.RevendedoraPatchDto;
 import com.caeca.estoque.dto.revendedora.RevendedoraRequestDto;
 import com.caeca.estoque.dto.revendedora.RevendedoraResponseDto;
 import com.caeca.estoque.service.endereco.EnderecoService;
 import com.caeca.estoque.service.NotificacaoBrevo.NotificacaoBrevoService;
+import com.caeca.estoque.exception.BadRequestException;
 import com.caeca.estoque.exception.ConflictException;
 import com.caeca.estoque.exception.NotFoundException;
 import org.junit.jupiter.api.Assertions;
@@ -44,8 +46,89 @@ class RevendedoraServiceTest {
     @Mock
     private com.caeca.estoque.service.notificacaoEnvio.NotificacaoEnvioService notificacaoEnvioService;
 
+    @Mock
+    private com.caeca.estoque.database.repository.movimentacao.MovimentacaoRepository movimentacaoRepository;
+
     @InjectMocks
     private RevendedoraService revendedoraService;
+
+    @Test
+    @DisplayName("Ranking: sem filtros usa período aberto, ordem desc e repassa o Pageable")
+    void deveUsarPeriodoAbertoNoRankingSemFiltros() {
+        Pageable pageable = PageRequest.of(0, 10);
+        Mockito.when(movimentacaoRepository.buscarRankingRevendedoras(
+                        Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.anyBoolean(), Mockito.any()))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        revendedoraService.rankingRevendedoras(
+                new FiltroRankingRevendedoraDto(null, null, null, null, null), pageable);
+
+        ArgumentCaptor<java.time.LocalDateTime> inicio = ArgumentCaptor.forClass(java.time.LocalDateTime.class);
+        ArgumentCaptor<java.time.LocalDateTime> fim = ArgumentCaptor.forClass(java.time.LocalDateTime.class);
+        Mockito.verify(movimentacaoRepository).buscarRankingRevendedoras(
+                inicio.capture(), fim.capture(), Mockito.isNull(), Mockito.isNull(), Mockito.isNull(), Mockito.eq(true), Mockito.eq(pageable));
+
+        Assertions.assertEquals(java.time.LocalDateTime.of(1970, 1, 1, 0, 0), inicio.getValue());
+        Assertions.assertTrue(fim.getValue().isAfter(java.time.LocalDateTime.now()));
+        Assertions.assertTrue(fim.getValue().isBefore(java.time.LocalDateTime.now().plusDays(2)));
+    }
+
+    @Test
+    @DisplayName("Ranking: categoria é repassada ao repositório")
+    void devePassarCategoriaAoRepositorio() {
+        Mockito.when(movimentacaoRepository.buscarRankingRevendedoras(
+                        Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.anyBoolean(), Mockito.any()))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        revendedoraService.rankingRevendedoras(
+                new FiltroRankingRevendedoraDto(null, null, null, null, "desc", 7L), PageRequest.of(0, 10));
+
+        Mockito.verify(movimentacaoRepository).buscarRankingRevendedoras(
+                Mockito.any(), Mockito.any(), Mockito.isNull(), Mockito.isNull(), Mockito.eq(7L), Mockito.eq(true), Mockito.any());
+    }
+
+    @Test
+    @DisplayName("Ranking: datas viram início e fim do dia e ordem asc é interpretada como ascendente")
+    void deveConverterDatasEmInicioEFimDoDia() {
+        Mockito.when(movimentacaoRepository.buscarRankingRevendedoras(
+                        Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.anyBoolean(), Mockito.any()))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        revendedoraService.rankingRevendedoras(
+                new FiltroRankingRevendedoraDto(
+                        LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null, null, "asc"),
+                PageRequest.of(0, 5));
+
+        ArgumentCaptor<java.time.LocalDateTime> inicio = ArgumentCaptor.forClass(java.time.LocalDateTime.class);
+        ArgumentCaptor<java.time.LocalDateTime> fim = ArgumentCaptor.forClass(java.time.LocalDateTime.class);
+        Mockito.verify(movimentacaoRepository).buscarRankingRevendedoras(
+                inicio.capture(), fim.capture(), Mockito.isNull(), Mockito.isNull(), Mockito.isNull(), Mockito.eq(false), Mockito.any());
+
+        Assertions.assertEquals(java.time.LocalDateTime.of(2026, 1, 1, 0, 0), inicio.getValue());
+        Assertions.assertEquals(java.time.LocalDateTime.of(2026, 1, 31, 23, 59, 59, 999999999), fim.getValue());
+    }
+
+    @Test
+    @DisplayName("Ranking: nome é normalizado, ativo é repassado e ordem inválida gera BadRequest")
+    void deveNormalizarNomeEPassarFiltrosDeSituacao() {
+        Mockito.when(movimentacaoRepository.buscarRankingRevendedoras(
+                        Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.anyBoolean(), Mockito.any()))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        revendedoraService.rankingRevendedoras(
+                new FiltroRankingRevendedoraDto(null, null, true, "  ana  ", "desc"), PageRequest.of(0, 10));
+        revendedoraService.rankingRevendedoras(
+                new FiltroRankingRevendedoraDto(null, null, false, "   ", null), PageRequest.of(0, 10));
+
+        Mockito.verify(movimentacaoRepository).buscarRankingRevendedoras(
+                Mockito.any(), Mockito.any(), Mockito.eq(true), Mockito.eq("ana"), Mockito.any(), Mockito.eq(true), Mockito.any());
+        Mockito.verify(movimentacaoRepository).buscarRankingRevendedoras(
+                Mockito.any(), Mockito.any(), Mockito.eq(false), Mockito.isNull(), Mockito.any(), Mockito.eq(true), Mockito.any());
+
+        Assertions.assertThrows(BadRequestException.class, () ->
+                revendedoraService.rankingRevendedoras(
+                        new FiltroRankingRevendedoraDto(null, null, null, null, "crescente"), PageRequest.of(0, 10)));
+    }
 
     @Test
     @DisplayName("Deve listar todas as revendedoras")

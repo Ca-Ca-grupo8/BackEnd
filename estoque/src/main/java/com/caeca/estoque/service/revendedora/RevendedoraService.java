@@ -4,9 +4,13 @@ import com.caeca.estoque.database.model.endereco.Endereco;
 import com.caeca.estoque.database.model.notificacaoEnvio.TipoReferencia;
 import com.caeca.estoque.database.model.revendedora.Revendedora;
 import com.caeca.estoque.database.model.statusMaleta.StatusMaletaEnum;
+import com.caeca.estoque.database.repository.movimentacao.MovimentacaoRepository;
 import com.caeca.estoque.database.repository.revendedora.RevendedoraRepository;
+import com.caeca.estoque.dto.revendedora.FiltroRankingRevendedoraDto;
+import com.caeca.estoque.exception.BadRequestException;
 import com.caeca.estoque.dto.revendedora.RevendedoraMapper;
 import com.caeca.estoque.dto.revendedora.RevendedoraPatchDto;
+import com.caeca.estoque.dto.revendedora.RevendedoraRankingDto;
 import com.caeca.estoque.dto.revendedora.RevendedoraRequestDto;
 import com.caeca.estoque.dto.revendedora.RevendedoraResponseDto;
 import com.caeca.estoque.exception.ConflictException;
@@ -21,6 +25,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Pageable;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -32,12 +39,14 @@ public class RevendedoraService {
     private final EnderecoService enderecoService;
     private final NotificacaoBrevoService notificacaoBrevoService;
     private final NotificacaoEnvioService notificacaoEnvioService;
+    private final MovimentacaoRepository movimentacaoRepository;
 
-    public RevendedoraService(RevendedoraRepository revendedoraRepository, EnderecoService enderecoService, NotificacaoBrevoService notificacaoBrevoService, NotificacaoEnvioService notificacaoEnvioService) {
+    public RevendedoraService(RevendedoraRepository revendedoraRepository, EnderecoService enderecoService, NotificacaoBrevoService notificacaoBrevoService, NotificacaoEnvioService notificacaoEnvioService, MovimentacaoRepository movimentacaoRepository) {
         this.revendedoraRepository = revendedoraRepository;
         this.enderecoService = enderecoService;
         this.notificacaoBrevoService = notificacaoBrevoService;
         this.notificacaoEnvioService = notificacaoEnvioService;
+        this.movimentacaoRepository = movimentacaoRepository;
     }
 
     public List<Revendedora> listar() {
@@ -175,5 +184,63 @@ public class RevendedoraService {
         return revendedoraRepository.findComMaletaAberta(
                         List.of(StatusMaletaEnum.FINALIZADA, StatusMaletaEnum.ERRO), pageable)
                 .map(RevendedoraMapper::toResponse);
+    }
+
+    public Page<RevendedoraRankingDto> rankingRevendedoras(FiltroRankingRevendedoraDto filtro, Pageable pageable) {
+        return movimentacaoRepository.buscarRankingRevendedoras(
+                inicioDoPeriodo(filtro.dataInicio()),
+                fimDoPeriodo(filtro.dataFim()),
+                filtro.ativo(),
+                normalizarNome(filtro.nome()),
+                filtro.categoriaId(),
+                interpretarOrdem(filtro.ordem()),
+                pageable);
+    }
+
+    public Page<RevendedoraResponseDto> rankingRevendedorasDetalhado(FiltroRankingRevendedoraDto filtro, Pageable pageable) {
+        return movimentacaoRepository.buscarRankingRevendedorasDetalhado(
+                        inicioDoPeriodo(filtro.dataInicio()),
+                        fimDoPeriodo(filtro.dataFim()),
+                        filtro.ativo(),
+                        normalizarNome(filtro.nome()),
+                        filtro.categoriaId(),
+                        interpretarModo(filtro.ordem()),
+                        pageable)
+                .map(RevendedoraMapper::toResponse);
+    }
+
+    private String normalizarNome(String nome) {
+        return (nome == null || nome.isBlank()) ? null : nome.trim();
+    }
+
+    private String interpretarModo(String ordem) {
+        if (ordem == null || ordem.isBlank() || "nome".equalsIgnoreCase(ordem)) {
+            return "NOME";
+        }
+        if ("desc".equalsIgnoreCase(ordem)) {
+            return "DESC";
+        }
+        if ("asc".equalsIgnoreCase(ordem)) {
+            return "ASC";
+        }
+        throw new BadRequestException("Parâmetro 'ordem' inválido: use 'nome', 'asc' ou 'desc'");
+    }
+
+    private boolean interpretarOrdem(String ordem) {
+        if (ordem == null || ordem.isBlank() || "desc".equalsIgnoreCase(ordem)) {
+            return true;
+        }
+        if ("asc".equalsIgnoreCase(ordem)) {
+            return false;
+        }
+        throw new BadRequestException("Parâmetro 'ordem' inválido: use 'asc' ou 'desc'");
+    }
+
+    private LocalDateTime inicioDoPeriodo(LocalDate dataInicio) {
+        return dataInicio != null ? dataInicio.atStartOfDay() : LocalDateTime.of(1970, 1, 1, 0, 0);
+    }
+
+    private LocalDateTime fimDoPeriodo(LocalDate dataFim) {
+        return dataFim != null ? dataFim.atTime(LocalTime.MAX) : LocalDateTime.now().plusDays(1);
     }
 }

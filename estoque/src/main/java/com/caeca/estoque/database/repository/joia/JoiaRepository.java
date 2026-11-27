@@ -63,6 +63,51 @@ public interface JoiaRepository extends JpaRepository<Joia, Long> {
             Pageable pageable
     );
 
+    @Query(value = """
+    SELECT j FROM Joia j
+    LEFT JOIN Movimentacao m ON m.joia = j
+        AND m.motivoMovimentacao.tipoMovimentacao.nome IN ('SAIDA', 'REENTRADA')
+    WHERE (:nome IS NULL OR LOWER(j.nome) LIKE LOWER(CONCAT('%', :nome, '%')))
+    AND (:categoriaId IS NULL OR j.categoria.id = :categoriaId)
+    AND (:materialId IS NULL OR j.material.idMaterial = :materialId)
+    AND (:banhoId IS NULL OR j.banho.idBanho = :banhoId)
+    AND (cast(:dataInicio as date) IS NULL OR j.dataAtualizacao >= :dataInicio)
+    AND (cast(:dataFim as date) IS NULL OR j.dataAtualizacao <= :dataFim)
+    AND (
+        cast(:status as string) IS NULL
+        OR cast(:status as string) = (
+            CASE
+                WHEN j.isAtivo IS NULL OR j.isAtivo = false THEN 'INATIVO'
+                WHEN j.quantidade IS NULL OR j.quantidade = 0 THEN 'CRITICO'
+                WHEN j.quantidadeMinima IS NOT NULL AND j.quantidade <= j.quantidadeMinima THEN 'ALERTA'
+                ELSE 'OK'
+            END 
+        )
+    )
+    GROUP BY j
+    ORDER BY CASE
+        WHEN :maisVendidos = true THEN -COALESCE(SUM(CASE
+            WHEN m.motivoMovimentacao.tipoMovimentacao.nome = 'SAIDA' THEN m.quantidade
+            WHEN m.motivoMovimentacao.tipoMovimentacao.nome = 'REENTRADA' THEN -m.quantidade
+            ELSE 0 END), 0)
+        ELSE COALESCE(SUM(CASE
+            WHEN m.motivoMovimentacao.tipoMovimentacao.nome = 'SAIDA' THEN m.quantidade
+            WHEN m.motivoMovimentacao.tipoMovimentacao.nome = 'REENTRADA' THEN -m.quantidade
+            ELSE 0 END), 0)
+    END ASC
+""")
+    Page<Joia> listarMaisVendidos(
+            @Param("nome") String nome,
+            @Param("categoriaId") Long categoriaId,
+            @Param("materialId") Long materialId,
+            @Param("banhoId") Long banhoId,
+            @Param("status") JoiaStatus status,
+            @Param("dataInicio") LocalDate dataInicio,
+            @Param("dataFim") LocalDate dataFim,
+            @Param("maisVendidos") Boolean maisVendidos,
+            Pageable pageable
+    );
+
     @Query("""
     SELECT new com.caeca.estoque.dto.joia.JoiaParadaDto(
         j,

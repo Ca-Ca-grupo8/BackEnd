@@ -47,6 +47,7 @@ public class JoiaController {
             @RequestParam(required = false) JoiaStatus joiaStatus,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
+            @RequestParam(required = false) Boolean maisVendidos,
             @PageableDefault(size = 10, sort = "nome") Pageable pageable
     ) {
         Page<JoiaSaidaDto> response = joiaService.listarTodas(
@@ -57,6 +58,7 @@ public class JoiaController {
                 joiaStatus,
                 dataInicio,
                 dataFim,
+                maisVendidos,
                 pageable);
 
         return ResponseEntity.ok(response);

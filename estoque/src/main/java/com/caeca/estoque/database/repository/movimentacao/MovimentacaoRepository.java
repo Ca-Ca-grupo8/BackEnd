@@ -2,6 +2,7 @@ package com.caeca.estoque.database.repository.movimentacao;
 
 import com.caeca.estoque.database.model.fornecedores.Fornecedor;
 import com.caeca.estoque.database.model.joia.Joia;
+import com.caeca.estoque.database.model.revendedora.Revendedora;
 import com.caeca.estoque.database.model.movimentacao.Movimentacao;
 import com.caeca.estoque.database.model.tipoMovimentacao.TipoMovimentacaoEnum;
 import com.caeca.estoque.dto.dashboard.GraficoMotivoDto;
@@ -9,6 +10,7 @@ import com.caeca.estoque.dto.dashboard.TopCincoDto;
 import com.caeca.estoque.dto.dashboard.TopCincoMaisFriasDto;
 import com.caeca.estoque.dto.joia.JoiaParadaDto;
 import com.caeca.estoque.dto.movimentacaoRevendedora.JoiaSaidaMaletaDto;
+import com.caeca.estoque.dto.revendedora.RevendedoraRankingDto;
 import org.springframework.cglib.core.Local;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -164,6 +166,107 @@ public interface MovimentacaoRepository extends JpaRepository<Movimentacao, Long
             ORDER BY m.joia.nome
     """)
     List<JoiaSaidaMaletaDto> buscarJoiasComSaidaNaMaleta(@Param("idMaleta") Long idMaleta);
+
+    @Query(value = """
+            SELECT new com.caeca.estoque.dto.revendedora.RevendedoraRankingDto(
+                r.id,
+                r.nome,
+                SUM(CASE WHEN m.motivoMovimentacao.tipoMovimentacao.nome = 'SAIDA' THEN m.quantidade ELSE 0 END),
+                SUM(CASE WHEN m.motivoMovimentacao.tipoMovimentacao.nome = 'REENTRADA' THEN m.quantidade ELSE 0 END),
+                SUM(CASE
+                        WHEN m.motivoMovimentacao.tipoMovimentacao.nome = 'SAIDA' THEN m.quantidade
+                        WHEN m.motivoMovimentacao.tipoMovimentacao.nome = 'REENTRADA' THEN -m.quantidade
+                        ELSE 0
+                    END))
+            FROM Movimentacao m
+            JOIN m.movimentacaoRevendedora mr
+            JOIN mr.revendedora r
+            WHERE m.motivoMovimentacao.tipoMovimentacao.nome IN ('SAIDA', 'REENTRADA')
+              AND m.data BETWEEN :inicio AND :fim
+              AND (:ativo IS NULL OR r.ativo = :ativo)
+              AND (:nome IS NULL OR LOWER(r.nome) LIKE LOWER(CONCAT('%', :nome, '%')))
+              AND (:categoriaId IS NULL OR m.joia.categoria.id = :categoriaId)
+            GROUP BY r.id, r.nome
+            ORDER BY CASE WHEN :decrescente = true THEN -SUM(CASE
+                            WHEN m.motivoMovimentacao.tipoMovimentacao.nome = 'SAIDA' THEN m.quantidade
+                            WHEN m.motivoMovimentacao.tipoMovimentacao.nome = 'REENTRADA' THEN -m.quantidade
+                            ELSE 0
+                        END)
+                     ELSE SUM(CASE
+                            WHEN m.motivoMovimentacao.tipoMovimentacao.nome = 'SAIDA' THEN m.quantidade
+                            WHEN m.motivoMovimentacao.tipoMovimentacao.nome = 'REENTRADA' THEN -m.quantidade
+                            ELSE 0
+                        END)
+                     END ASC,
+                     SUM(CASE WHEN m.motivoMovimentacao.tipoMovimentacao.nome = 'REENTRADA' THEN m.quantidade ELSE 0 END) ASC,
+                     r.nome ASC
+            """,
+            countQuery = """
+            SELECT COUNT(DISTINCT r.id)
+            FROM Movimentacao m
+            JOIN m.movimentacaoRevendedora mr
+            JOIN mr.revendedora r
+            WHERE m.motivoMovimentacao.tipoMovimentacao.nome IN ('SAIDA', 'REENTRADA')
+              AND m.data BETWEEN :inicio AND :fim
+              AND (:ativo IS NULL OR r.ativo = :ativo)
+              AND (:nome IS NULL OR LOWER(r.nome) LIKE LOWER(CONCAT('%', :nome, '%')))
+              AND (:categoriaId IS NULL OR m.joia.categoria.id = :categoriaId)
+            """)
+    Page<RevendedoraRankingDto> buscarRankingRevendedoras(
+            @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim,
+            @Param("ativo") Boolean ativo,
+            @Param("nome") String nome,
+            @Param("categoriaId") Long categoriaId,
+            @Param("decrescente") boolean decrescente,
+            Pageable pageable);
+
+    @Query(value = """
+            SELECT r
+            FROM Movimentacao m
+            JOIN m.movimentacaoRevendedora mr
+            JOIN mr.revendedora r
+            WHERE m.motivoMovimentacao.tipoMovimentacao.nome IN ('SAIDA', 'REENTRADA')
+              AND m.data BETWEEN :inicio AND :fim
+              AND (:ativo IS NULL OR r.ativo = :ativo)
+              AND (:nome IS NULL OR LOWER(r.nome) LIKE LOWER(CONCAT('%', :nome, '%')))
+              AND (:categoriaId IS NULL OR m.joia.categoria.id = :categoriaId)
+            GROUP BY r.id
+            ORDER BY CASE WHEN :modo = 'NOME' THEN r.nome END ASC,
+                     CASE WHEN :modo = 'DESC' THEN -SUM(CASE
+                            WHEN m.motivoMovimentacao.tipoMovimentacao.nome = 'SAIDA' THEN m.quantidade
+                            WHEN m.motivoMovimentacao.tipoMovimentacao.nome = 'REENTRADA' THEN -m.quantidade
+                            ELSE 0
+                        END)
+                          WHEN :modo = 'ASC' THEN SUM(CASE
+                            WHEN m.motivoMovimentacao.tipoMovimentacao.nome = 'SAIDA' THEN m.quantidade
+                            WHEN m.motivoMovimentacao.tipoMovimentacao.nome = 'REENTRADA' THEN -m.quantidade
+                            ELSE 0
+                        END)
+                          ELSE 0
+                     END ASC,
+                     SUM(CASE WHEN m.motivoMovimentacao.tipoMovimentacao.nome = 'REENTRADA' THEN m.quantidade ELSE 0 END) ASC,
+                     r.nome ASC
+            """,
+            countQuery = """
+            SELECT COUNT(DISTINCT r.id)
+            FROM Movimentacao m
+            JOIN m.movimentacaoRevendedora mr
+            JOIN mr.revendedora r
+            WHERE m.motivoMovimentacao.tipoMovimentacao.nome IN ('SAIDA', 'REENTRADA')
+              AND m.data BETWEEN :inicio AND :fim
+              AND (:ativo IS NULL OR r.ativo = :ativo)
+              AND (:nome IS NULL OR LOWER(r.nome) LIKE LOWER(CONCAT('%', :nome, '%')))
+              AND (:categoriaId IS NULL OR m.joia.categoria.id = :categoriaId)
+            """)
+    Page<Revendedora> buscarRankingRevendedorasDetalhado(
+            @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim,
+            @Param("ativo") Boolean ativo,
+            @Param("nome") String nome,
+            @Param("categoriaId") Long categoriaId,
+            @Param("modo") String modo,
+            Pageable pageable);
 
     @Query("""
             SELECT new com.caeca.estoque.database.repository.movimentacao.JoiaSaidaProjecao(

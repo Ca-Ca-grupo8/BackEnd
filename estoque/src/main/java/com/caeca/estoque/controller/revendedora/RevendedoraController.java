@@ -1,7 +1,9 @@
 package com.caeca.estoque.controller.revendedora;
 
 import com.caeca.estoque.database.model.revendedora.Revendedora;
+import com.caeca.estoque.dto.revendedora.FiltroRankingRevendedoraDto;
 import com.caeca.estoque.dto.revendedora.RevendedoraMapper;
+import com.caeca.estoque.dto.revendedora.RevendedoraRankingDto;
 import com.caeca.estoque.dto.revendedora.RevendedoraPatchDto;
 import com.caeca.estoque.dto.revendedora.RevendedoraRequestDto;
 import com.caeca.estoque.dto.revendedora.RevendedoraResponseDto;
@@ -13,11 +15,15 @@ import jakarta.validation.Valid;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.data.domain.Pageable;
+
+import java.time.LocalDate;
+import java.util.List;
 
 @RestController
 @RequestMapping("/revendedoras")
@@ -44,6 +50,36 @@ class RevendedoraController {
             @PageableDefault(size = 10, sort = "id") Pageable pageable
     ) {
         return ResponseEntity.ok(revendedoraService.listarComMaletaAberta(pageable));
+    }
+
+    @GetMapping("/mais-vendas")
+    public ResponseEntity<Page<RevendedoraRankingDto>> rankingMaisVendas(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
+            @RequestParam(required = false) Boolean ativo,
+            @RequestParam(required = false) String nome,
+            @RequestParam(required = false) String ordem,
+            @RequestParam(required = false) Long categoriaId,
+            @PageableDefault(size = 10) Pageable pageable
+    ) {
+        FiltroRankingRevendedoraDto filtro = new FiltroRankingRevendedoraDto(
+                dataInicio, dataFim, ativo, nome, ordem, categoriaId);
+        return ResponseEntity.ok(revendedoraService.rankingRevendedoras(filtro, pageable));
+    }
+
+    @GetMapping("/listagemComFiltros")
+    public ResponseEntity<Page<RevendedoraResponseDto>> rankingMaisVendasDetalhado(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
+            @RequestParam(required = false) Boolean ativo,
+            @RequestParam(required = false) String nome,
+            @RequestParam(required = false) String ordem,
+            @RequestParam(required = false) Long categoriaId,
+            @PageableDefault(size = 10) Pageable pageable
+    ) {
+        FiltroRankingRevendedoraDto filtro = new FiltroRankingRevendedoraDto(
+                dataInicio, dataFim, ativo, nome, ordem, categoriaId);
+        return ResponseEntity.ok(revendedoraService.rankingRevendedorasDetalhado(filtro, pageable));
     }
 
     @GetMapping("/{id}")
