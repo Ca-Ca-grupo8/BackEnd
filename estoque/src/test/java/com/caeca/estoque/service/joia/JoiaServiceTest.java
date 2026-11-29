@@ -57,7 +57,7 @@ class JoiaServiceTest {
                     .thenReturn(new PageImpl<>(List.of(joia)));
             when(movimentacaoRepository.buscarFornecedoresDasJoias(anyList())).thenReturn(List.of());
 
-            Page<JoiaSaidaDto> resultado = joiaService.listarTodas(null, null, null, null, null, null, null, PageRequest.of(0, 10));
+            Page<JoiaSaidaDto> resultado = joiaService.listarTodas(null, null, null, null, null, null, null, null, PageRequest.of(0, 10));
 
             assertNotNull(resultado);
             assertFalse(resultado.getContent().isEmpty());
@@ -87,7 +87,7 @@ class JoiaServiceTest {
                             new FornecedorJoiaProjecao(1L, fornecedor1),
                             new FornecedorJoiaProjecao(2L, fornecedor2)));
 
-            Page<JoiaSaidaDto> resultado = joiaService.listarTodas(null, null, null, null, null, null, null, PageRequest.of(0, 10));
+            Page<JoiaSaidaDto> resultado = joiaService.listarTodas(null, null, null, null, null, null, null, null, PageRequest.of(0, 10));
 
             assertNotNull(resultado);
             assertEquals(2, resultado.getContent().size());
@@ -109,7 +109,7 @@ class JoiaServiceTest {
                     .thenReturn(new PageImpl<>(List.of(joiaAtiva)));
             when(movimentacaoRepository.buscarFornecedoresDasJoias(anyList())).thenReturn(List.of());
 
-            Page<JoiaSaidaDto> resultado = joiaService.listarTodas(null, null, null, null, JoiaStatus.OK, null, null, PageRequest.of(0, 10));
+            Page<JoiaSaidaDto> resultado = joiaService.listarTodas(null, null, null, null, JoiaStatus.OK, null, null, null, PageRequest.of(0, 10));
 
             assertNotNull(resultado);
             assertEquals(1, resultado.getContent().size());
@@ -122,7 +122,7 @@ class JoiaServiceTest {
             when(joiaRepository.listarTodosFiltrado(any(), any(), any(), any(), any(), any(), any(), any(Pageable.class)))
                     .thenReturn(new PageImpl<>(List.of()));
 
-            Page<JoiaSaidaDto> resultado = joiaService.listarTodas(null, null, null, null, null, null, null, PageRequest.of(0, 10));
+            Page<JoiaSaidaDto> resultado = joiaService.listarTodas(null, null, null, null, null, null, null, null, PageRequest.of(0, 10));
 
             assertNotNull(resultado);
             assertTrue(resultado.getContent().isEmpty());

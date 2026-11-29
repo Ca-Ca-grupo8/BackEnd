@@ -50,7 +50,7 @@ class JoiaControllerTest {
         void deveRetornarStatus200EPaginaDeJoias() throws Exception {
             JoiaSaidaDto joia = new JoiaSaidaDto();
             Page<JoiaSaidaDto> page = new PageImpl<>(List.of(joia));
-            when(joiaService.listarTodas(any(), any(), any(), any(), any(), any(), any(), any(Pageable.class))).thenReturn(page);
+            when(joiaService.listarTodas(any(), any(), any(), any(), any(), any(), any(), any(), any(Pageable.class))).thenReturn(page);
 
             mockMvc.perform(get("/joias")
                             .contentType(MediaType.APPLICATION_JSON))
@@ -58,14 +58,14 @@ class JoiaControllerTest {
                     .andExpect(jsonPath("$.content").isArray())
                     .andExpect(jsonPath("$.content.length()").value(1));
 
-            verify(joiaService, times(1)).listarTodas(any(), any(), any(), any(), any(), any(), any(), any(Pageable.class));
+            verify(joiaService, times(1)).listarTodas(any(), any(), any(), any(), any(), any(), any(), any(), any(Pageable.class));
         }
 
         @Test
         @DisplayName("Deve retornar status 200 com página vazia quando não houver resultados")
         void deveRetornarStatus200ComPaginaVazia() throws Exception {
             Page<JoiaSaidaDto> page = new PageImpl<>(List.of());
-            when(joiaService.listarTodas(any(), any(), any(), any(), any(), any(), any(), any(Pageable.class))).thenReturn(page);
+            when(joiaService.listarTodas(any(), any(), any(), any(), any(), any(), any(), any(), any(Pageable.class))).thenReturn(page);
 
             mockMvc.perform(get("/joias")
                             .contentType(MediaType.APPLICATION_JSON))
@@ -73,7 +73,7 @@ class JoiaControllerTest {
                     .andExpect(jsonPath("$.content").isArray())
                     .andExpect(jsonPath("$.content.length()").value(0));
 
-            verify(joiaService, times(1)).listarTodas(any(), any(), any(), any(), any(), any(), any(), any(Pageable.class));
+            verify(joiaService, times(1)).listarTodas(any(), any(), any(), any(), any(), any(), any(), any(), any(Pageable.class));
         }
     }
 

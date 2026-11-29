@@ -57,7 +57,7 @@ class RevendedoraServiceTest {
     void deveUsarPeriodoAbertoNoRankingSemFiltros() {
         Pageable pageable = PageRequest.of(0, 10);
         Mockito.when(movimentacaoRepository.buscarRankingRevendedoras(
-                        Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.anyBoolean(), Mockito.any()))
+                        Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.anyBoolean(), Mockito.any()))
                 .thenReturn(new PageImpl<>(List.of()));
 
         revendedoraService.rankingRevendedoras(
@@ -77,7 +77,7 @@ class RevendedoraServiceTest {
     @DisplayName("Ranking: categoria é repassada ao repositório")
     void devePassarCategoriaAoRepositorio() {
         Mockito.when(movimentacaoRepository.buscarRankingRevendedoras(
-                        Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.anyBoolean(), Mockito.any()))
+                        Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.anyBoolean(), Mockito.any()))
                 .thenReturn(new PageImpl<>(List.of()));
 
         revendedoraService.rankingRevendedoras(
@@ -91,7 +91,7 @@ class RevendedoraServiceTest {
     @DisplayName("Ranking: datas viram início e fim do dia e ordem asc é interpretada como ascendente")
     void deveConverterDatasEmInicioEFimDoDia() {
         Mockito.when(movimentacaoRepository.buscarRankingRevendedoras(
-                        Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.anyBoolean(), Mockito.any()))
+                        Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.anyBoolean(), Mockito.any()))
                 .thenReturn(new PageImpl<>(List.of()));
 
         revendedoraService.rankingRevendedoras(
@@ -112,7 +112,7 @@ class RevendedoraServiceTest {
     @DisplayName("Ranking: nome é normalizado, ativo é repassado e ordem inválida gera BadRequest")
     void deveNormalizarNomeEPassarFiltrosDeSituacao() {
         Mockito.when(movimentacaoRepository.buscarRankingRevendedoras(
-                        Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.anyBoolean(), Mockito.any()))
+                        Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.anyBoolean(), Mockito.any()))
                 .thenReturn(new PageImpl<>(List.of()));
 
         revendedoraService.rankingRevendedoras(
