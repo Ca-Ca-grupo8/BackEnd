@@ -36,10 +36,8 @@ public class CacheConfig implements CachingConfigurer {
                         .entryTtl(TTL_PADRAO)
                         .disableCachingNullValues()
                         .prefixCacheNameWith("caeca::"))
-                // enums fixos, sem endpoint de escrita
                 .withCacheConfiguration(CacheNames.TIPOS_MOVIMENTACAO, comTtl(TTL_LONGO))
                 .withCacheConfiguration(CacheNames.STATUS_MALETAS, comTtl(TTL_LONGO))
-                // dados de revendedoras mudam com mais frequência (e embutem o endereço)
                 .withCacheConfiguration(CacheNames.REVENDEDORAS_LISTAGEM, comTtl(TTL_CURTO))
                 .withCacheConfiguration(CacheNames.REVENDEDORA_POR_ID, comTtl(TTL_CURTO));
     }

@@ -113,7 +113,7 @@ class JoiaServiceTest {
 
             assertNotNull(resultado);
             assertEquals(1, resultado.getContent().size());
-            verify(joiaRepository, times(1)).listarTodosFiltrado(any(), any(), any(), any(), eq(JoiaStatus.OK), any(), any(), any(Pageable.class));
+            verify(joiaRepository, times(1)).listarTodosFiltrado(any(), any(), any(), any(), eq("OK"), any(), any(), any(Pageable.class));
         }
 
         @Test

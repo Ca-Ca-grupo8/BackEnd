@@ -2,7 +2,6 @@ package com.caeca.estoque.database.repository.joia;
 
 import com.caeca.estoque.database.model.joia.Joia;
 import com.caeca.estoque.dto.joia.JoiaParadaDto;
-import com.caeca.estoque.dto.joia.JoiaStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -14,17 +13,14 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public interface JoiaRepository extends JpaRepository<Joia, Long> {
+
     @Query("""
     SELECT COALESCE(SUM(j.quantidade), 0)
     FROM Joia as j
 """)
     long somarTotalEstoque ();
 
-    /**
-     * Mesmo total restrito a uma categoria, para a dashboard filtrada.
-     * O {@link #somarTotalEstoque()} continua sem filtro porque o snapshot
-     * do histórico de estoque precisa sempre do total geral.
-     */
+
     @Query("""
     SELECT COALESCE(SUM(j.quantidade), 0)
     FROM Joia as j
@@ -57,7 +53,7 @@ public interface JoiaRepository extends JpaRepository<Joia, Long> {
             Long categoriaId,
             Long materialId,
             Long banhoId,
-            JoiaStatus status,
+            String status,
             LocalDate dataInicio,
             LocalDate dataFim,
             Pageable pageable
@@ -101,7 +97,7 @@ public interface JoiaRepository extends JpaRepository<Joia, Long> {
             @Param("categoriaId") Long categoriaId,
             @Param("materialId") Long materialId,
             @Param("banhoId") Long banhoId,
-            @Param("status") JoiaStatus status,
+            @Param("status") String status,
             @Param("dataInicio") LocalDate dataInicio,
             @Param("dataFim") LocalDate dataFim,
             @Param("maisVendidos") Boolean maisVendidos,
