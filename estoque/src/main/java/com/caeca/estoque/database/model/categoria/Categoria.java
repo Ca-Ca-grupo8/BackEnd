@@ -1,9 +1,13 @@
 package com.caeca.estoque.database.model.categoria;
 
+import java.io.Serializable;
 import jakarta.persistence.*;
 
 @Entity
-public class Categoria {
+public class Categoria implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -1,6 +1,10 @@
 package com.caeca.estoque.dto.categoria;
 
-public class CategoriaSaidaDto {
+import java.io.Serializable;
+public class CategoriaSaidaDto implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
 
     private Long id;
     private String nome;

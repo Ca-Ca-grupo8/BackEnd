@@ -1,9 +1,13 @@
 package com.caeca.estoque.database.model.banho;
 
+import java.io.Serializable;
 import jakarta.persistence.*;
 
 @Entity
-public class Banho {
+public class Banho implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

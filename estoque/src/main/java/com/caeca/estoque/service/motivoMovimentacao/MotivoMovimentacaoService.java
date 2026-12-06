@@ -1,5 +1,9 @@
 package com.caeca.estoque.service.motivoMovimentacao;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import com.caeca.estoque.config.CacheNames;
+
 import com.caeca.estoque.database.model.motivoMovimentacao.MotivoMovimentacao;
 import com.caeca.estoque.database.model.tipoMovimentacao.TipoMovimentacao;
 import com.caeca.estoque.database.repository.motivoMovimentacao.MotivoMovimentacaoRepository;
@@ -24,15 +28,18 @@ public class MotivoMovimentacaoService {
         this.tipoMovimentacaoRepository = tipoMovimentacaoRepository;
     }
 
+    @Cacheable(cacheNames = CacheNames.MOTIVOS_MOVIMENTACAO, key = "'todos'")
     public List<MotivoMovimentacao> listar() {
         return motivoMovimentacaoRepository.findAll();
     }
 
+    @Cacheable(cacheNames = CacheNames.MOTIVOS_MOVIMENTACAO, key = "#id")
     public MotivoMovimentacao buscarPorId(Integer id) throws NotFoundException {
         return motivoMovimentacaoRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Motivo de movimentação não encontrado com id: " + id));
     }
 
+    @CacheEvict(cacheNames = CacheNames.MOTIVOS_MOVIMENTACAO, allEntries = true)
     public MotivoMovimentacao cadastrar(MotivoMovimentacaoRequestDto request) {
         if (motivoMovimentacaoRepository.existsByDescricaoIgnoreCase(request.getDescricao())) {
             throw new ResponseStatusException(
