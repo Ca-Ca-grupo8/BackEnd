@@ -1,12 +1,16 @@
 package com.caeca.estoque.database.model.statusMaleta;
 
+import java.io.Serializable;
 import jakarta.persistence.*;
 import lombok.Getter;
 
 @Entity
 @Getter
 @Table(uniqueConstraints = @UniqueConstraint(name = "uk_status_maleta_nome", columnNames = "nome"))
-public class StatusMaleta {
+public class StatusMaleta implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

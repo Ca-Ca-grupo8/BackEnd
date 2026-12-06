@@ -1,5 +1,9 @@
 package com.caeca.estoque.service.categoria;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import com.caeca.estoque.config.CacheNames;
+
 import com.caeca.estoque.database.model.categoria.Categoria;
 import com.caeca.estoque.database.repository.categoria.CategoriaRepository;
 import com.caeca.estoque.dto.categoria.CategoriaMapper;
@@ -19,6 +23,7 @@ public class CategoriaService {
         this.categoriaRepository = categoriaRepository;
     }
 
+    @Cacheable(cacheNames = CacheNames.CATEGORIAS, key = "'todas'")
     public List<CategoriaSaidaDto> listarTodasAsCategorias() {
 
         List<Categoria> categorias = categoriaRepository.findAll();
@@ -32,6 +37,7 @@ public class CategoriaService {
         return categoriasSaidaDTO;
     }
 
+    @Cacheable(cacheNames = CacheNames.CATEGORIAS, key = "#id")
     public Categoria listarCategoriaPorId(Long id) {
 
         Categoria categoria = categoriaRepository.findById(id)
@@ -40,6 +46,7 @@ public class CategoriaService {
         return categoria;
     }
 
+    @CacheEvict(cacheNames = CacheNames.CATEGORIAS, allEntries = true)
     public CategoriaSaidaDto criarCategoria(Categoria categoria) {
 
         if (categoria.getNome().isBlank()) {

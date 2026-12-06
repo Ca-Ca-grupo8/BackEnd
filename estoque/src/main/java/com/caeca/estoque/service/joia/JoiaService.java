@@ -63,13 +63,15 @@ public class JoiaService {
             Boolean maisVendidos,
             Pageable pageable) {
 
+        String status = joiaStatus != null ? joiaStatus.name() : null;
+
         Page<Joia> joias = maisVendidos != null ?
                 joiaRepository.listarMaisVendidos(
                         nome,
                         categoria,
                         material,
                         banho,
-                        joiaStatus,
+                        status,
                         dataInicio,
                         dataFim,
                         maisVendidos,
@@ -81,7 +83,7 @@ public class JoiaService {
                     categoria,
                     material,
                     banho,
-                    joiaStatus,
+                    status,
                     dataInicio,
                     dataFim,
                     pageable

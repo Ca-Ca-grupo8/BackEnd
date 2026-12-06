@@ -1,11 +1,15 @@
 package com.caeca.estoque.database.model.motivoMovimentacao;
 
+import java.io.Serializable;
 import com.caeca.estoque.database.model.tipoMovimentacao.TipoMovimentacao;
 import jakarta.persistence.*;
 
 @Entity
 @Table(name = "Motivo_Movimentacao")
-public class MotivoMovimentacao {
+public class MotivoMovimentacao implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
