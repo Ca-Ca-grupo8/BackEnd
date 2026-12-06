@@ -59,7 +59,11 @@ public class EntradaStrategy implements MovimentacaoStrategy {
             joia = joiaService.obterEntityJoiaPorId(dados.getIdJoia());
         }
 
-        if(joia.getArquivo() != null) {
+        // O conflito só vale quando está sendo enviada uma imagem nova. Entrada de joia existente
+        // (reposição de estoque) não envia arquivo e deve funcionar mesmo que a joia já tenha foto.
+        boolean enviouImagem = dto.arquivo() != null && !dto.arquivo().isEmpty();
+
+        if(enviouImagem && joia.getArquivo() != null) {
             throw new ConflictException("Esta jóia já possui uma imagem cadastrada. Remova a antiga antes de adicionar uma nova.");
         }
 
@@ -86,7 +90,7 @@ public class EntradaStrategy implements MovimentacaoStrategy {
         movimentacao.setPrecoBanho(dto.dadosOriginais().getPrecoBanho());
         movimentacao.setMultiplicador(dto.dadosOriginais().getMultiplicador());
 
-        if(dto.arquivo() != null && !dto.arquivo().isEmpty()) {
+        if(enviouImagem) {
             Arquivo arquivoEntity = arquivoStrategy.adicionar(dto.arquivo());
             arquivoEntity.setJoia(joia);
             joia.setArquivo(arquivoEntity);

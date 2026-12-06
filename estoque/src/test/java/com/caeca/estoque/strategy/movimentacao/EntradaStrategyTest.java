@@ -195,6 +195,61 @@ class EntradaStrategyTest {
         }
 
         @Test
+        @DisplayName("Deve permitir entrada de joia que já tem imagem quando nenhum arquivo for enviado")
+        void devePermitirEntradaDeJoiaComImagemQuandoNenhumArquivoForEnviado() {
+            Joia joia = new Joia();
+            joia.setId(1L);
+            joia.setArquivo(new Arquivo());
+
+            Fornecedor fornecedor = new Fornecedor();
+            MotivoMovimentacao tipo = new MotivoMovimentacao();
+            Usuario usuario = new Usuario();
+
+            MovimentacaoRequestDto dados = new MovimentacaoRequestDto(
+                    2, 1L, null, 1, 1L, null, 50.0, 10.0, 2.0);
+
+            MovimentacaoContextDto dto = new MovimentacaoContextDto(tipo, usuario, dados, null);
+
+            when(joiaService.obterEntityJoiaPorId(1L)).thenReturn(joia);
+            when(fornecedorRepository.findById(1L)).thenReturn(Optional.of(fornecedor));
+
+            Movimentacao resultado = entradaStrategy.realizarMovimentacao(dto);
+
+            assertNotNull(resultado);
+            assertEquals(joia, resultado.getJoia());
+            verify(arquivoStrategy, never()).adicionar(any());
+        }
+
+        @Test
+        @DisplayName("Deve permitir entrada de joia que já tem imagem quando o arquivo enviado estiver vazio")
+        void devePermitirEntradaDeJoiaComImagemQuandoArquivoEnviadoEstiverVazio() {
+            Joia joia = new Joia();
+            joia.setId(1L);
+            Arquivo arquivoExistente = new Arquivo();
+            joia.setArquivo(arquivoExistente);
+
+            Fornecedor fornecedor = new Fornecedor();
+            MotivoMovimentacao tipo = new MotivoMovimentacao();
+            Usuario usuario = new Usuario();
+            MultipartFile arquivo = mock(MultipartFile.class);
+
+            MovimentacaoRequestDto dados = new MovimentacaoRequestDto(
+                    2, 1L, null, 1, 1L, null, 50.0, 10.0, 2.0);
+
+            MovimentacaoContextDto dto = new MovimentacaoContextDto(tipo, usuario, dados, arquivo);
+
+            when(joiaService.obterEntityJoiaPorId(1L)).thenReturn(joia);
+            when(fornecedorRepository.findById(1L)).thenReturn(Optional.of(fornecedor));
+            when(arquivo.isEmpty()).thenReturn(true);
+
+            Movimentacao resultado = entradaStrategy.realizarMovimentacao(dto);
+
+            assertNotNull(resultado);
+            assertEquals(arquivoExistente, joia.getArquivo());
+            verify(arquivoStrategy, never()).adicionar(any());
+        }
+
+        @Test
         @DisplayName("Deve lançar NotFoundException quando fornecedor não for encontrado")
         void deveLancarNotFoundExceptionQuandoFornecedorNaoForEncontrado() {
             Joia joia = new Joia();
