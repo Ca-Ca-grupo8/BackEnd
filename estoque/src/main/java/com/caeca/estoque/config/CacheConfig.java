@@ -13,12 +13,7 @@ import org.springframework.data.redis.cache.RedisCacheConfiguration;
 
 import java.time.Duration;
 
-/**
- * Cache Redis das tabelas de domínio e das consultas de revendedoras. Os valores são serializados com o serializador JDK
- * padrão do Spring, por isso as entidades/DTOs cacheados implementam {@link java.io.Serializable}.
- *
- * <p>Se o Redis cair, o {@link CacheErrorHandler} só registra o erro e a chamada segue para o banco.</p>
- */
+
 @Configuration
 @EnableCaching
 public class CacheConfig implements CachingConfigurer {
