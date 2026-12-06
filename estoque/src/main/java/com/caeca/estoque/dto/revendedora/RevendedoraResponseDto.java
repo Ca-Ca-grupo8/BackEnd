@@ -3,9 +3,12 @@ package com.caeca.estoque.dto.revendedora;
 import com.caeca.estoque.database.model.endereco.Endereco;
 import com.caeca.estoque.dto.endereco.EnderecoResponseDto;
 
+import java.io.Serializable;
 import java.time.LocalDate;
 
-public class RevendedoraResponseDto {
+public class RevendedoraResponseDto implements Serializable {
+    private static final long serialVersionUID = 1L;
+
     private Long id;
     private String nome;
     private String email;

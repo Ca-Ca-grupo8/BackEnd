@@ -11,6 +11,7 @@ API REST para gestão de estoque de semijoias, feita com **Spring Boot 4** e **J
 | Build | Maven (módulo único: `estoque/`) |
 | Banco | MySQL (`ddl-auto=update`; carga inicial via dump, aplicada pelo Terraform) |
 | Auth | JWT stateless (JJWT 0.12.6), cookie HttpOnly `authToken` ou header `Authorization: Bearer` |
+| Cache | Redis para listagem e busca por ID de revendedoras (TTL de 10 minutos) |
 | Storage | AWS S3 (SDK v2) via Strategy |
 | Filas | RabbitMQ (produção/consumo de notificações) |
 | HTTP client | Spring Cloud OpenFeign (Brevo, ViaCEP) |
@@ -45,6 +46,7 @@ BackEnd/
 - Java 21 e Maven 3.8+
 - MySQL rodando em `localhost:3306` (banco `caeca`, usuário `root` / senha `root`)
 - RabbitMQ em `localhost:5672` (guest/guest) — necessário para notificações
+- Redis rodando em `localhost:6379` — cache de consultas de revendedoras
 
 ## Variáveis de ambiente
 
@@ -55,6 +57,8 @@ O projeto **não lê `.env` automaticamente** — exporte no shell ou configure 
 | `JWT_SECRET` | **Sim** | — | Segredo Base64 para assinar JWT. Gere com `openssl rand -base64 48` |
 | `BREVO_API_KEY` | **Sim** | — | Chave da API Brevo (e-mails/CRM) |
 | `JWT_VALIDITY` | Não | `1800` | Validade do token em segundos |
+| `REDIS_HOST` | Não | `localhost` | Host do Redis |
+| `REDIS_PORT` | Não | `6379` | Porta do Redis |
 | `APP_STORAGE_TYPE` | Não | `s3` | Tipo de storage de arquivos |
 | `APP_STORAGE_S3_BUCKET` | Não | `bucket-fotos-caeca` | Bucket S3 |
 | `APP_STORAGE_S3_REGION` | Não | `us-east-1` | Região S3 |
@@ -67,7 +71,7 @@ O projeto **não lê `.env` automaticamente** — exporte no shell ou configure 
 ## Rodando localmente
 
 ```bash
-# 1. Suba MySQL e RabbitMQ (docker ou instalação local)
+# 1. Suba MySQL, RabbitMQ e Redis (docker ou instalação local)
 
 # 2. Exporte as variáveis obrigatórias
 export JWT_SECRET=$(openssl rand -base64 48)
@@ -82,7 +86,7 @@ A API sobe em `http://localhost:8080`. Não há seed de dados: o schema é gerad
 
 ### Docker
 
-Há um `Dockerfile` na raiz (base `eclipse-temurin:21-jre-alpine`, porta 8080). Não existe `docker-compose`.
+Há um `Dockerfile` na raiz (base `eclipse-temurin:21-jre-alpine`, porta 8080) e o serviço Redis está disponível no `docker-compose.yml`. Para executar a aplicação fora do Compose, inicie o Redis com `docker compose up -d redis`; a aplicação se conecta a `localhost:6379` por padrão.
 
 ```bash
 cd estoque && mvn -DskipTests package

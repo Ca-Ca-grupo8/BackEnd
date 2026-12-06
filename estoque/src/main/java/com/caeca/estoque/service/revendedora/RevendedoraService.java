@@ -20,6 +20,8 @@ import com.caeca.estoque.service.endereco.EnderecoService;
 import com.caeca.estoque.service.notificacaoEnvio.NotificacaoEnvioService;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -58,6 +60,7 @@ public class RevendedoraService {
                 .orElseThrow(() -> new NotFoundException("Revendedora com ID " + id + " não encontrada"));
     }
 
+    @CacheEvict(value = {"revendedoras-listagem", "revendedora-por-id"}, allEntries = true)
     public Revendedora cadastrar(RevendedoraRequestDto request){
         validarDadosDuplicados(request, null);
 
@@ -80,6 +83,7 @@ public class RevendedoraService {
         return response;
     }
 
+    @CacheEvict(value = {"revendedoras-listagem", "revendedora-por-id"}, allEntries = true)
     public Revendedora atualizarPorCompleto(RevendedoraRequestDto request, Long id){
         if(!revendedoraRepository.existsById(id)){
             throw new NotFoundException("Revendedora com ID " + id + " não encontrada");
@@ -97,6 +101,7 @@ public class RevendedoraService {
         return salva;
     }
 
+    @CacheEvict(value = {"revendedoras-listagem", "revendedora-por-id"}, allEntries = true)
     public Revendedora atualizarParcialmente(Long id, RevendedoraPatchDto dto){
         Revendedora entity = revendedoraRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Revendedora com ID " + id + " não encontrada"));
@@ -175,9 +180,15 @@ public class RevendedoraService {
         }
     }
 
+    @Cacheable(value = "revendedoras-listagem", key = "#root.args[0]")
     public Page<RevendedoraResponseDto> listarTodas(Pageable pageable) {
         return revendedoraRepository.findAll(pageable)
                 .map(RevendedoraMapper::toResponse);
+    }
+
+    @Cacheable(value = "revendedora-por-id", key = "#root.args[0]")
+    public RevendedoraResponseDto buscarRespostaPorId(Long id) {
+        return RevendedoraMapper.toResponse(buscarPorId(id));
     }
 
     public Page<RevendedoraResponseDto> listarComMaletaAberta(Pageable pageable) {

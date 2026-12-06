@@ -84,7 +84,7 @@ class RevendedoraController {
 
     @GetMapping("/{id}")
     public ResponseEntity<RevendedoraResponseDto> buscarPorId(@PathVariable Long id){
-        return ResponseEntity.ok(RevendedoraMapper.toResponse(revendedoraService.buscarPorId(id)));
+        return ResponseEntity.ok(revendedoraService.buscarRespostaPorId(id));
     }
 
     @PostMapping

@@ -1,6 +1,10 @@
 package com.caeca.estoque.dto.endereco;
 
-public class EnderecoResponseDto {
+import java.io.Serializable;
+
+public class EnderecoResponseDto implements Serializable {
+    private static final long serialVersionUID = 1L;
+
     private Long id;
     private String cep;
     private String logradouro;
