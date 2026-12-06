@@ -9,7 +9,9 @@ import com.caeca.estoque.dto.endereco.EnderecoRequestDto;
 import com.caeca.estoque.dto.endereco.EnderecoResponseDto;
 import com.caeca.estoque.dto.endereco.ViaCepResponseDto;
 import com.caeca.estoque.exception.EnderecoNotFoundException;
+import com.caeca.estoque.config.CacheNames;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,6 +59,7 @@ public class EnderecoService {
     }
 
     // PUT /enderecos/:id
+    @CacheEvict(cacheNames = {CacheNames.REVENDEDORAS_LISTAGEM, CacheNames.REVENDEDORA_POR_ID}, allEntries = true)
     @Transactional
     public Endereco atualizar(Long id, EnderecoRequestDto dto) {
         Endereco endereco = enderecoRepository.findById(id)
@@ -74,6 +77,7 @@ public class EnderecoService {
     }
 
     // DELETE /enderecos/:id
+    @CacheEvict(cacheNames = {CacheNames.REVENDEDORAS_LISTAGEM, CacheNames.REVENDEDORA_POR_ID}, allEntries = true)
     @Transactional
     public void deletar(Long id) {
         if (!enderecoRepository.existsById(id)) {

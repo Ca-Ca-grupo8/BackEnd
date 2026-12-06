@@ -14,7 +14,7 @@ import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import java.time.Duration;
 
 /**
- * Cache Redis das tabelas de domínio. Os valores são serializados com o serializador JDK
+ * Cache Redis das tabelas de domínio e das consultas de revendedoras. Os valores são serializados com o serializador JDK
  * padrão do Spring, por isso as entidades/DTOs cacheados implementam {@link java.io.Serializable}.
  *
  * <p>Se o Redis cair, o {@link CacheErrorHandler} só registra o erro e a chamada segue para o banco.</p>
@@ -27,6 +27,7 @@ public class CacheConfig implements CachingConfigurer {
 
     private static final Duration TTL_LONGO = Duration.ofHours(24);
     private static final Duration TTL_PADRAO = Duration.ofHours(1);
+    private static final Duration TTL_CURTO = Duration.ofMinutes(10);
 
     @Bean
     public RedisCacheManagerBuilderCustomizer redisCacheManagerBuilderCustomizer() {
@@ -37,7 +38,10 @@ public class CacheConfig implements CachingConfigurer {
                         .prefixCacheNameWith("caeca::"))
                 // enums fixos, sem endpoint de escrita
                 .withCacheConfiguration(CacheNames.TIPOS_MOVIMENTACAO, comTtl(TTL_LONGO))
-                .withCacheConfiguration(CacheNames.STATUS_MALETAS, comTtl(TTL_LONGO));
+                .withCacheConfiguration(CacheNames.STATUS_MALETAS, comTtl(TTL_LONGO))
+                // dados de revendedoras mudam com mais frequência (e embutem o endereço)
+                .withCacheConfiguration(CacheNames.REVENDEDORAS_LISTAGEM, comTtl(TTL_CURTO))
+                .withCacheConfiguration(CacheNames.REVENDEDORA_POR_ID, comTtl(TTL_CURTO));
     }
 
     private static RedisCacheConfiguration comTtl(Duration ttl) {
