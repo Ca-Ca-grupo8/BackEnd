@@ -3,6 +3,7 @@ package com.caeca.estoque.strategy.arquivo;
 import com.caeca.estoque.database.model.arquivo.Arquivo;
 import com.caeca.estoque.database.model.joia.Joia;
 import com.caeca.estoque.database.repository.arquivo.ArquivoRepository;
+import com.caeca.estoque.database.repository.joia.JoiaRepository;
 import com.caeca.estoque.exception.BadRequestException;
 import com.caeca.estoque.exception.NotFoundException;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +35,9 @@ class ArquivoS3StrategyTest {
     private ArquivoRepository arquivoRepository;
 
     @Mock
+    private JoiaRepository joiaRepository;
+
+    @Mock
     private MultipartFile multipartFile;
 
     private ArquivoS3Strategy strategy;
@@ -43,7 +47,7 @@ class ArquivoS3StrategyTest {
 
     @BeforeEach
     void setUp() {
-        strategy = new ArquivoS3Strategy(s3Client, BUCKET_NAME, arquivoRepository, REGION);
+        strategy = new ArquivoS3Strategy(s3Client, BUCKET_NAME, arquivoRepository, joiaRepository, REGION);
     }
 
     @Test
@@ -101,9 +105,10 @@ class ArquivoS3StrategyTest {
         joia.setId(1L);
         Arquivo arquivoAntigo = new Arquivo();
         arquivoAntigo.setJoia(joia);
+        arquivoAntigo.setS3Key("arquivos/antiga.jpg");
         joia.setArquivo(arquivoAntigo);
 
-        when(arquivoRepository.findByJoiaId(1L)).thenReturn(Optional.of(arquivoAntigo));
+        when(joiaRepository.findById(1L)).thenReturn(Optional.of(joia));
 
         when(s3Client.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
                 .thenReturn(PutObjectResponse.builder().build());
@@ -115,8 +120,33 @@ class ArquivoS3StrategyTest {
 
         assertNotNull(resultado);
         assertEquals(joia, resultado.getJoia());
-        verify(arquivoRepository, times(1)).findByJoiaId(1L);
-        verify(arquivoRepository, times(1)).save(any(Arquivo.class));
+        assertEquals("foto-teste.jpg", resultado.getNomeOriginal());
+        assertTrue(resultado == arquivoAntigo, "deve atualizar o mesmo registro, não criar outro");
+        verify(arquivoRepository, times(1)).save(arquivoAntigo);
+        verify(s3Client, times(1)).deleteObject(any(DeleteObjectRequest.class));
+    }
+
+    @Test
+    @DisplayName("Deve cadastrar a imagem quando a joia ainda não tem nenhuma")
+    void atualizarPorJoiaIdSemImagemAnteriorCriaNova() throws IOException {
+        when(multipartFile.isEmpty()).thenReturn(false);
+        when(multipartFile.getContentType()).thenReturn("image/png");
+        when(multipartFile.getOriginalFilename()).thenReturn("nova.png");
+        when(multipartFile.getSize()).thenReturn(10L);
+        when(multipartFile.getInputStream()).thenReturn(new ByteArrayInputStream("dados".getBytes()));
+
+        Joia joia = new Joia();
+        joia.setId(7L);
+        when(joiaRepository.findById(7L)).thenReturn(Optional.of(joia));
+        when(s3Client.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
+                .thenReturn(PutObjectResponse.builder().build());
+        when(arquivoRepository.save(any(Arquivo.class))).thenAnswer(i -> i.getArgument(0));
+
+        Arquivo resultado = strategy.atualizarPorJoiaId(7L, multipartFile);
+
+        assertEquals(joia, resultado.getJoia());
+        assertEquals(resultado, joia.getArquivo());
+        verify(s3Client, never()).deleteObject(any(DeleteObjectRequest.class));
     }
 
     @Test
@@ -125,7 +155,7 @@ class ArquivoS3StrategyTest {
         Long joiaId = 99L;
         when(multipartFile.isEmpty()).thenReturn(false);
         when(multipartFile.getContentType()).thenReturn("image/jpeg");
-        when(arquivoRepository.findByJoiaId(joiaId)).thenReturn(Optional.empty());
+        when(joiaRepository.findById(joiaId)).thenReturn(Optional.empty());
 
         assertThrows(NotFoundException.class,
                 () -> strategy.atualizarPorJoiaId(joiaId, multipartFile));

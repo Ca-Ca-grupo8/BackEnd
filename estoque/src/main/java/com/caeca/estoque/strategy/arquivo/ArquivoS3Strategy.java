@@ -8,9 +8,13 @@ import com.caeca.estoque.dto.arquivo.ArquivoMapper;
 import com.caeca.estoque.exception.BadRequestException;
 import com.caeca.estoque.exception.NotFoundException;
 import jakarta.transaction.Transactional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -29,15 +33,19 @@ public class ArquivoS3Strategy implements ArquivoStrategy{
     private final S3Client s3Client;
     private final String bucket;
     private final ArquivoRepository arquivoRepository;
+    private final JoiaRepository joiaRepository;
     private final String regiao;
+    private static final Logger LOGGER = LoggerFactory.getLogger(ArquivoS3Strategy.class);
     private static final List<String> TIPOS_PERMITIDOS = List.of("image/jpeg", "image/png", "image/webp");
 
     public ArquivoS3Strategy(S3Client s3Client, @Value("${app.storage.s3.bucket}") String bucket,
                              ArquivoRepository arquivoRepository,
+                             JoiaRepository joiaRepository,
                              @Value("${app.storage.s3.region}") String regiao) {
         this.s3Client = s3Client;
         this.bucket = bucket;
         this.arquivoRepository = arquivoRepository;
+        this.joiaRepository = joiaRepository;
         this.regiao = regiao;
     }
 
@@ -48,22 +56,45 @@ public class ArquivoS3Strategy implements ArquivoStrategy{
         return fazerUploadESalvar(arquivo, upload);
     }
 
+    /**
+     * Troca (ou cadastra, se a joia ainda não tem) a imagem da joia.
+     *
+     * <p>O registro de {@link Arquivo} é atualizado no mesmo lugar: a coluna fk_joia é única (1:1),
+     * então inserir um novo antes de remover o antigo violaria a restrição. A foto antiga só é
+     * apagada do S3 depois que a transação confirma, para nunca deixar a joia apontando para um
+     * objeto inexistente se algo falhar no meio.</p>
+     */
     @Transactional
     @Override
     public Arquivo atualizarPorJoiaId(Long joiaId, MultipartFile novoArquivo) {
         validarTipoArquivoValido(novoArquivo);
 
-        Arquivo arquivo = arquivoRepository.findByJoiaId(joiaId)
-                .orElseThrow(() -> new NotFoundException("Não existe um arquivo para a Joia especificada"));
+        Joia joia = joiaRepository.findById(joiaId)
+                .orElseThrow(() -> new NotFoundException("Joia não encontrada"));
 
-        Joia joia = arquivo.getJoia();
+        Arquivo arquivo = joia.getArquivo();
+        String chaveAntiga = null;
 
-        joia.setArquivo(null);
+        if (arquivo == null) {
+            arquivo = new Arquivo();
+            arquivo.setJoia(joia);
+            joia.setArquivo(arquivo);
+        } else {
+            chaveAntiga = arquivo.getS3Key();
+        }
 
-        Arquivo novoArquivoEntity = ArquivoMapper.toEntity(novoArquivo);
-        novoArquivoEntity.setJoia(joia);
+        Arquivo metadados = ArquivoMapper.toEntity(novoArquivo);
+        arquivo.setNomeOriginal(metadados.getNomeOriginal());
+        arquivo.setMimeType(metadados.getMimeType());
+        arquivo.setTamanho(metadados.getTamanho());
 
-        return fazerUploadESalvar(novoArquivoEntity, novoArquivo);
+        Arquivo salvo = fazerUploadESalvar(arquivo, novoArquivo);
+
+        if (chaveAntiga != null) {
+            removerDoS3AposCommit(chaveAntiga);
+        }
+
+        return salvo;
     }
 
     @Transactional
@@ -127,6 +158,29 @@ public class ArquivoS3Strategy implements ArquivoStrategy{
         } catch ( S3Exception e) {
             throw new RuntimeException(e);
         }
+    }
+
+    private void removerDoS3AposCommit(String s3key) {
+        Runnable remocao = () -> {
+            try {
+                deletarArquivo(s3key);
+            } catch (RuntimeException e) {
+                // objeto órfão no bucket é só desperdício de espaço: não pode desfazer a troca da foto
+                LOGGER.warn("[ARQUIVO] Não foi possível apagar a imagem antiga {} do S3: {}", s3key, e.getMessage());
+            }
+        };
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    remocao.run();
+                }
+            });
+            return;
+        }
+
+        remocao.run();
     }
 
     private void validarTipoArquivoValido(MultipartFile arquivo){
